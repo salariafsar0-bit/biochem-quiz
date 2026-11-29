@@ -1,7 +1,9 @@
-// آدرس ورکر کلودفلر شما
-const API_URL = "https://biochem-proxy.saliafsar0.workers.dev";
-// مدل انتخابی (همون که توی سایت هرمز انتخاب کردی)
-const MODEL_NAME = "anthropic/claude-sonnet-5.5"; 
+// ==========================================
+// تنظیمات نهایی هرمز (Hormouz)
+// ==========================================
+const API_KEY = "ng-509b729c599c4edb2b91ceabf0c09e97"; 
+const API_URL = "https://api.hormouz.net/v1/chat/completions";
+const MODEL_NAME = "anthropic/claude-sonnet-5.5"; // مدل انتخابی شما
 
 // المان‌های صفحه
 const setupSection = document.getElementById('setupSection');
@@ -17,6 +19,12 @@ const progressDisplay = document.getElementById('progressDisplay');
 const reviewContainer = document.getElementById('reviewContainer');
 const summaryBtn = document.getElementById('summaryBtn');
 const summaryContainer = document.getElementById('summaryContainer');
+
+// مخفی کردن بخش ورود کلید (چون کلید درون کد است)
+const apiKeyCard = document.getElementById('apiKeyCard');
+if (apiKeyCard) {
+    apiKeyCard.style.display = 'none';
+}
 
 let questions = [];
 let userAnswers = []; 
@@ -79,11 +87,12 @@ generateBtn.addEventListener('click', async () => {
     `;
 
     try {
+        // ارسال مستقیم درخواست به هرمز
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 
-                'Content-Type': 'application/json' 
-                // نیازی به فرستادن کلید نیست، چون ورکر خودش کلید رو داره
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${API_KEY}` 
             },
             body: JSON.stringify({
                 model: MODEL_NAME,
@@ -98,8 +107,9 @@ generateBtn.addEventListener('click', async () => {
 
         const data = await response.json();
         
-        // استخراج JSON از پاسخ
+        // استخراج JSON از پاسخ مدل
         let content = data.choices[0].message.content;
+        // پاکسازی کاراکترهای اضافی مثل ```json
         content = content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
@@ -244,12 +254,43 @@ function saveAndShowLeaderboard(newScore) {
     });
 }
 
+// خلاصه مروری (با هرمز)
+summaryBtn.addEventListener('click', async () => {
+    summaryBtn.textContent = '⏳ در حال تولید خلاصه...';
+    summaryBtn.disabled = true;
+    let allQuestionsText = questions.map(q => q.question).join(" \n ");
+    const prompt = `
+    تو یک استاد بیوشیمی هستی. بر اساس سوالات آزمونی که دانشجو داده است، یک پاراگراف مروری روان، جامع و آموزشی بنویس. 
+    هدف این است که دانشجو با خواندن این پاراگراف، تمام مفاهیم مهم سوالاتی که در آزمون به او داده شده را یک بار دیگر مرور کند.
+    سوالات مطرح شده در آزمون: 
+    ${allQuestionsText}
+    خروجی فقط و فقط متن پاراگراف باشد (بدون مقدمه و بدون JSON).`;
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+            body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
+        });
+        const data = await response.json();
+        summaryContainer.textContent = data.choices[0].message.content;
+        summaryContainer.classList.remove('hidden');
+        summaryBtn.textContent = '📚 خلاصه مروری (تولید شد)';
+    } catch (error) {
+        alert('خطا در تولید خلاصه: ' + error.message);
+        summaryBtn.textContent = '📚 دریافت خلاصه مروری';
+        summaryBtn.disabled = false;
+    }
+});
+
 document.getElementById('retakeBtn').addEventListener('click', () => {
     resultSection.classList.add('hidden');
     setupSection.classList.remove('hidden');
     generateBtn.textContent = '🚀 شروع آزمون';
     generateBtn.disabled = false;
     questions = [];
+    summaryBtn.textContent = '📚 دریافت خلاصه مروری';
+    summaryBtn.disabled = false;
+    summaryContainer.classList.add('hidden');
     window.scrollTo(0, 0);
 });
 
