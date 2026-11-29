@@ -17,14 +17,6 @@
 
   <main>
     <section id="setupSection">
-      <!-- فیلد ورود کلید API -->
-      <div class="card" id="apiKeyCard">
-        <h2>🔑 کلید API خود را وارد کنید</h2>
-        <p style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 0.5rem;">(این کلید فقط در مرورگر شما ذخیره می‌شود و به کسی نشان داده نمی‌شود)</p>
-        <input type="password" id="apiKeyInput" placeholder="کلید API را اینجا وارد کنید (مثلاً sk-...)" style="width: 100%; padding: 0.8rem; border-radius: 8px; background: #1e293b; color: white; border: 1px solid #334155; margin-bottom: 1rem;" />
-        <button id="saveApiKeyBtn" class="btn-primary" style="padding: 0.6rem;">💾 ذخیره کلید</button>
-      </div>
-
       <div class="card">
         <h2>۱. متن جزوه را وارد کنید</h2>
         
@@ -71,7 +63,6 @@
       <button id="generateBtn" class="btn-primary">🚀 شروع آزمون</button>
     </section>
 
-    <!-- بخش آزمون -->
     <section id="quizSection" class="hidden">
       <div class="quiz-header">
         <div id="timerDisplay" class="timer">⏱ ۲۰:۰۰</div>
@@ -86,7 +77,6 @@
       <button id="nextBtn" class="btn-primary hidden">سوال بعدی ⬅</button>
     </section>
 
-    <!-- بخش نتایج -->
     <section id="resultSection" class="hidden">
       <div class="card text-center">
         <h2>🎉 آزمون به پایان رسید!</h2>
@@ -106,7 +96,6 @@
         <div id="leaderboard" class="leaderboard">
             <h3>🏆 رتبه‌بندی کل (کدهای شناسایی)</h3>
             <p style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 1rem;">تاکنون <span id="totalPlayers">۰</span> نفر در این آزمون شرکت کرده‌اند.</p>
-            <p style="font-size: 0.85rem; color: #60a5fa; margin-bottom: 0.5rem;">کد شناسایی شما: <strong id="myIdDisplay"></strong></p>
             <ul id="leaderboardList"></ul>
         </div>
 
