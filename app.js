@@ -1,6 +1,6 @@
 // تنظیمات هرمز (Hormouz)
 const API_KEY = "ng-509b729c599c4edb2b91ceabf0c09e97"; 
-const API_URL = "https://api.hormouz.net/v1/chat/completions";
+const API_URL = "https://biochem-proxy.saliafsar0.workers.dev";
 // مدلی که توی سایت هرمز انتخاب کردی (می‌تونی به deepseek هم تغییر بدی)
 const MODEL_NAME = "anthropic/claude-sonnet-5.5"; 
 
