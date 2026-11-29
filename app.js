@@ -1,7 +1,6 @@
-// تنظیمات هرمز (Hormouz)
-const API_KEY = "ng-509b729c599c4edb2b91ceabf0c09e97"; 
+// آدرس ورکر کلودفلر شما
 const API_URL = "https://biochem-proxy.saliafsar0.workers.dev";
-// مدلی که توی سایت هرمز انتخاب کردی (می‌تونی به deepseek هم تغییر بدی)
+// مدل انتخابی (همون که توی سایت هرمز انتخاب کردی)
 const MODEL_NAME = "anthropic/claude-sonnet-5.5"; 
 
 // المان‌های صفحه
@@ -83,8 +82,8 @@ generateBtn.addEventListener('click', async () => {
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 
-                'Content-Type': 'application/json', 
-                'Authorization': `Bearer ${API_KEY}` 
+                'Content-Type': 'application/json' 
+                // نیازی به فرستادن کلید نیست، چون ورکر خودش کلید رو داره
             },
             body: JSON.stringify({
                 model: MODEL_NAME,
@@ -92,15 +91,15 @@ generateBtn.addEventListener('click', async () => {
             })
         });
 
-        const data = await response.json();
-        
         if (!response.ok) {
-            throw new Error(data.error ? data.error.message : 'خطا در ارتباط با هرمز');
+            const errorText = await response.text();
+            throw new Error(`خطای سرور (کد ${response.status}): ${errorText}`);
         }
 
+        const data = await response.json();
+        
         // استخراج JSON از پاسخ
         let content = data.choices[0].message.content;
-        // حذف کاراکترهای اضافی که ممکنه مدل بذاره (مثل ```json)
         content = content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
