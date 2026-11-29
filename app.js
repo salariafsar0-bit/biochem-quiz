@@ -1,11 +1,7 @@
-// ==========================================
-// تنظیمات نهایی هرمز (Hormouz)
-// ==========================================
-const API_KEY = "ng-509b729c599c4edb2b91ceabf0c09e97"; 
-const API_URL = "https://api.hormouz.net/v1/chat/completions";
-const MODEL_NAME = "anthropic/claude-sonnet-5.5"; // مدل انتخابی شما
+// آدرس ورکر کلودفلر خودت (دقت کن که username خودت رو بذاری)
+const API_URL = "https://biochem-proxy.saliafsar0.workers.dev";
+const MODEL_NAME = "anthropic/claude-sonnet-5.5"; 
 
-// المان‌های صفحه
 const setupSection = document.getElementById('setupSection');
 const quizSection = document.getElementById('quizSection');
 const resultSection = document.getElementById('resultSection');
@@ -20,19 +16,12 @@ const reviewContainer = document.getElementById('reviewContainer');
 const summaryBtn = document.getElementById('summaryBtn');
 const summaryContainer = document.getElementById('summaryContainer');
 
-// مخفی کردن بخش ورود کلید (چون کلید درون کد است)
-const apiKeyCard = document.getElementById('apiKeyCard');
-if (apiKeyCard) {
-    apiKeyCard.style.display = 'none';
-}
-
 let questions = [];
 let userAnswers = []; 
 let currentQuestionIndex = 0;
 let timerInterval;
 let timeLeft = 0;
 
-// خواندن فایل ورد
 document.getElementById('wordFileInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -48,7 +37,6 @@ document.getElementById('wordFileInput').addEventListener('change', function(e) 
     reader.readAsArrayBuffer(file);
 });
 
-// شروع آزمون
 generateBtn.addEventListener('click', async () => {
     const noteText = noteInput.value.trim();
     const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
@@ -87,13 +75,9 @@ generateBtn.addEventListener('click', async () => {
     `;
 
     try {
-        // ارسال مستقیم درخواست به هرمز
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${API_KEY}` 
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: MODEL_NAME,
                 messages: [{ role: "user", content: prompt }]
@@ -106,10 +90,7 @@ generateBtn.addEventListener('click', async () => {
         }
 
         const data = await response.json();
-        
-        // استخراج JSON از پاسخ مدل
         let content = data.choices[0].message.content;
-        // پاکسازی کاراکترهای اضافی مثل ```json
         content = content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
@@ -134,7 +115,6 @@ generateBtn.addEventListener('click', async () => {
     }
 });
 
-// --- توابع آزمون ---
 function startQuiz(minutes) {
     setupSection.classList.add('hidden');
     quizSection.classList.remove('hidden');
@@ -254,7 +234,6 @@ function saveAndShowLeaderboard(newScore) {
     });
 }
 
-// خلاصه مروری (با هرمز)
 summaryBtn.addEventListener('click', async () => {
     summaryBtn.textContent = '⏳ در حال تولید خلاصه...';
     summaryBtn.disabled = true;
@@ -268,7 +247,7 @@ summaryBtn.addEventListener('click', async () => {
     try {
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
         });
         const data = await response.json();
@@ -294,7 +273,6 @@ document.getElementById('retakeBtn').addEventListener('click', () => {
     window.scrollTo(0, 0);
 });
 
-// ساخت PDF
 function setupPdfButton() {
     document.getElementById('pdfBtn').onclick = () => {
         const element = document.createElement('div');
