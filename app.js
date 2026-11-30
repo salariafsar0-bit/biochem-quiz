@@ -276,63 +276,55 @@ document.getElementById('retakeBtn').addEventListener('click', () => {
     window.scrollTo(0, 0);
 });
 
-// 📄 تابع جدید و بسیار ساده برای ساخت PDF (با استفاده از عکس گرفتن از صفحه)
+// 📄 تابع جدید: تولید فایل Word (.doc)
 function setupPdfButton() {
     document.getElementById('pdfBtn').onclick = () => {
-        const element = document.createElement('div');
+        // ساخت هدرهای فایل Word برای پشتیبانی از فارسی
+        const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+            "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+            "xmlns='http://www.w3.org/TR/REC-html40'>" +
+            "<head><meta charset='utf-8'><title>آزمون بیوشیمی</title>" +
+            "<style>body { font-family: 'B Nazanin', 'Tahoma', sans-serif; direction: rtl; font-size: 14pt; } " +
+            ".question { font-weight: bold; margin-top: 20px; } " +
+            ".option { margin-right: 20px; } " +
+            ".answer { color: green; margin-top: 10px; }</style></head><body>";
+        const footer = "</body></html>";
         
-        // استایل دادن به صفحه برای خروجی PDF
-        element.style.padding = '40px';
-        element.style.background = 'white';
-        element.style.color = 'black';
-        element.style.direction = 'rtl';
-        element.style.fontFamily = 'Vazirmatn, Tahoma, sans-serif'; 
-        element.style.fontSize = '16px';
-        element.style.lineHeight = '1.8';
-        
-        let htmlContent = `
-            <div style="text-align: center; margin-bottom: 40px;">
-                <h1 style="margin: 0; font-size: 26px;">آزمون بیوشیمی بالینی - تیم NetPHP.ir</h1>
-                <p style="margin: 10px 0; color: #555; font-size: 14px;">دانشجو: سنا حکیمیان | دانشکده علوم آزمایشگاهی شهید صدوقی</p>
-                <hr style="border: 1px solid #ddd; margin-top: 15px;">
-            </div>
+        let content = `
+            <h1 style="text-align: center;">آزمون بیوشیمی بالینی - تیم NetPHP.ir</h1>
+            <p style="text-align: center;">دانشجو: سنا حکیمیان | دانشکده علوم آزمایشگاهی شهید صدوقی</p>
+            <hr>
         `;
-        
+
         questions.forEach((q, i) => {
-            htmlContent += `
-                <div style="margin-bottom: 30px; page-break-inside: avoid;">
-                    <p style="font-weight: bold; margin-bottom: 10px; font-size: 16px;">${i+1}. ${q.question}</p>
-                    <div style="padding-right: 20px; margin-bottom: 15px;">
-                        ${q.options.map((opt, idx) => `<p style="margin: 6px 0;">${idx+1}) ${opt}</p>`).join('')}
-                    </div>
-                    <div style="margin-top: 10px; padding: 12px; background: #f0fdf4; border-right: 5px solid #22c55e; color: #166534; border-radius: 5px;">
+            content += `
+                <div style="margin-bottom: 20px;">
+                    <div class="question">${i+1}. ${q.question}</div>
+                    ${q.options.map((opt, idx) => `<div class="option">${idx+1}) ${opt}</div>`).join('')}
+                    <div class="answer">
                         <strong>پاسخ صحیح: گزینه ${q.correctIndex + 1}</strong><br>
                         <strong>توضیح:</strong> ${q.explanation}
                     </div>
-                    <hr style="border: 0; border-top: 1px dashed #ccc; margin: 20px 0;">
                 </div>
             `;
         });
 
-        element.innerHTML = htmlContent;
+        // ترکیب همه چیز
+        const sourceHTML = header + content + footer;
         
-        // مخفی کردن کانتینر در گوشه صفحه تا صفحه اصلی به هم نریزد
-        element.style.position = 'absolute';
-        element.style.left = '-9999px';
-        document.body.appendChild(element);
-
-        // تنظیمات تبدیل به PDF (با استفاده از همان کتابخانه قبلی که در HTML هست)
-        const opt = {
-            margin:       0.5,
-            filename:     'Biochem-Quiz-NetPHP.pdf',
-            image:        { type: 'jpeg', quality: 0.98 },
-            html2canvas:  { scale: 2, useCORS: true },
-            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
-        };
-
-        // تولید فایل
-        html2pdf().set(opt).from(element).save().then(() => {
-            document.body.removeChild(element);
+        // تبدیل به Blob با فرمت Word
+        const blob = new Blob(['\ufeff', sourceHTML], {
+            type: 'application/msword'
         });
+
+        // ایجاد لینک دانلود
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Biochem-Quiz-NetPHP.doc';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     };
 }
