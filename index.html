@@ -6,6 +6,7 @@
   <title>آزمون بالینی بیوشیمی | NetPHP</title>
   <link rel="stylesheet" href="style.css" />
   
+  <!-- کتابخانه‌های مورد نیاز -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
@@ -16,6 +17,7 @@
   </header>
 
   <main>
+    <!-- بخش تنظیمات آزمون -->
     <section id="setupSection">
       <div class="card">
         <h2>۱. متن جزوه را وارد کنید</h2>
@@ -63,6 +65,7 @@
       <button id="generateBtn" class="btn-primary">🚀 شروع آزمون</button>
     </section>
 
+    <!-- بخش آزمون -->
     <section id="quizSection" class="hidden">
       <div class="quiz-header">
         <div id="timerDisplay" class="timer">⏱ ۲۰:۰۰</div>
@@ -77,6 +80,7 @@
       <button id="nextBtn" class="btn-primary hidden">سوال بعدی ⬅</button>
     </section>
 
+    <!-- بخش نتایج -->
     <section id="resultSection" class="hidden">
       <div class="card text-center">
         <h2>🎉 آزمون به پایان رسید!</h2>
@@ -108,12 +112,16 @@
       </div>
     </section>
 
+    <!-- بخش درباره ما -->
     <section class="card about">
       <h3>درباره ما</h3>
       <p>این برنامه توسط تیم <strong>NetPHP.ir</strong> ساخته شده است.</p>
       <p>دانشجو: <strong>سنا حکیمیان</strong></p>
       <p>دانشجویان علوم آزمایشگاهی ۱۴۰۴ | دانشگاه علوم پزشکی شهید صدوقی</p>
       <p>استاد راهنما: زواررضا</p>
+      <div style="margin-top: 1rem;">
+        <a href="https://netphp.ir" target="_blank" style="color: #60a5fa; text-decoration: none; font-weight: bold; border: 1px solid #60a5fa; padding: 0.5rem 1rem; border-radius: 8px; display: inline-block; transition: 0.3s;" onmouseover="this.style.background='#60a5fa'; this.style.color='#fff';" onmouseout="this.style.background='transparent'; this.style.color='#60a5fa';">🌐 بازدید از سایت NetPHP.ir</a>
+      </div>
     </section>
   </main>
 
