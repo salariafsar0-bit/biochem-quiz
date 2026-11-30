@@ -1,7 +1,12 @@
-// آدرس ورکر کلودفلر خودت (دقت کن که username خودت رو بذاری)
-const API_URL = "https://biochem-proxy.saliafsar0.workers.dev";
-const MODEL_NAME = "anthropic/claude-sonnet-5.5"; 
+// ==========================================
+// تنظیمات AvalAI (بدون نیاز به فیلترشکن)
+// ==========================================
+const API_KEY = "aa-fHWWxpcSlik41LnNKamRzyAfM6Gc1pYSbt3glx3DU0AWrUBL"; 
+const API_URL = "https://api.avalai.ir/v1/chat/completions";
+// مدل رایگان دیپ‌سیک در سایت AvalAI (طبق تعرفه‌ها)
+const MODEL_NAME = "deepseek-v4.1-flash-1017"; 
 
+// المان‌های صفحه
 const setupSection = document.getElementById('setupSection');
 const quizSection = document.getElementById('quizSection');
 const resultSection = document.getElementById('resultSection');
@@ -22,6 +27,7 @@ let currentQuestionIndex = 0;
 let timerInterval;
 let timeLeft = 0;
 
+// خواندن فایل ورد
 document.getElementById('wordFileInput').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
@@ -37,6 +43,7 @@ document.getElementById('wordFileInput').addEventListener('change', function(e) 
     reader.readAsArrayBuffer(file);
 });
 
+// شروع آزمون
 generateBtn.addEventListener('click', async () => {
     const noteText = noteInput.value.trim();
     const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
@@ -50,7 +57,7 @@ generateBtn.addEventListener('click', async () => {
 
     let difficultyPrompt = "";
     if (difficulty === "دشوار") {
-        difficultyPrompt = "سوالات باید سطح بالا، بالینی، طولانی و به صورت سناریو (Case-based) باشند.";
+        difficultyPrompt = "سوالات باید سطح بالا، بالینی، طولانی و به صورت سناریو (Case-based) باشند. از دانشجو بخواه که با ترکیب چند مفهوم، تحلیل و تشخیص نهایی انجام دهد.";
     } else if (difficulty === "متوسط") {
         difficultyPrompt = "سوالات باید ترکیبی از مفاهیم پایه و کمی تحلیل باشند.";
     } else {
@@ -58,16 +65,18 @@ generateBtn.addEventListener('click', async () => {
     }
 
     const prompt = `
-    تو یک استاد بیوشیمی بالینی هستی. بر اساس متن جزوه زیر، دقیقا ${numQ} تست چهارگزینه‌ای طراحی کن.
-    سطح دشواری: ${difficulty} (${difficultyPrompt})
-    خروجی فقط JSON معتبر با این ساختار باشد:
+    تو یک استاد بیوشیمی بالینی و متخصص علوم آزمایشگاهی هستی. بر اساس متن جزوه زیر، دقیقا ${numQ} تست چهارگزینه‌ای طراحی کن.
+    سطح دشواری درخواستی: ${difficulty}
+    ${difficultyPrompt}
+    
+    خروجی باید فقط و فقط یک آبجکت JSON معتبر با ساختار زیر باشد (هیچ متن اضافه‌ای، هیچ کاما اضافه‌ای):
     {
       "questions": [
         {
           "question": "متن سوال",
           "options": ["گزینه۱", "گزینه۲", "گزینه۳", "گزینه۴"],
           "correctIndex": 0,
-          "explanation": "توضیح علمی"
+          "explanation": "توضیح علمی پاسخ صحیح"
         }
       ]
     }
@@ -77,7 +86,10 @@ generateBtn.addEventListener('click', async () => {
     try {
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json', 
+                'Authorization': `Bearer ${API_KEY}` 
+            },
             body: JSON.stringify({
                 model: MODEL_NAME,
                 messages: [{ role: "user", content: prompt }]
@@ -85,12 +97,14 @@ generateBtn.addEventListener('click', async () => {
         });
 
         if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(`خطای سرور (کد ${response.status}): ${errorText}`);
+            const errData = await response.json();
+            throw new Error(`خطای سرور ${response.status}: ${errData.error ? errData.error.message : 'کلید API نامعتبر است یا اعتبار حساب تمام شده'}`);
         }
 
         const data = await response.json();
         let content = data.choices[0].message.content;
+        
+        // پاکسازی کاراکترهای اضافی (مثل ```json) که مدل ممکن است تولید کند
         content = content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
@@ -104,7 +118,7 @@ generateBtn.addEventListener('click', async () => {
         }
         
         questions = questions.filter(q => q.question && q.options && q.options.length > 0);
-        if(questions.length === 0) throw new Error("هیچ سوالی تولید نشد.");
+        if(questions.length === 0) throw new Error("هیچ سوالی تولید نشد. متن جزوه ممکن است کوتاه باشد.");
 
         startQuiz(timeLimit);
 
@@ -115,6 +129,7 @@ generateBtn.addEventListener('click', async () => {
     }
 });
 
+// --- توابع آزمون ---
 function startQuiz(minutes) {
     setupSection.classList.add('hidden');
     quizSection.classList.remove('hidden');
@@ -234,20 +249,23 @@ function saveAndShowLeaderboard(newScore) {
     });
 }
 
+// خلاصه مروری
 summaryBtn.addEventListener('click', async () => {
     summaryBtn.textContent = '⏳ در حال تولید خلاصه...';
     summaryBtn.disabled = true;
     let allQuestionsText = questions.map(q => q.question).join(" \n ");
     const prompt = `
     تو یک استاد بیوشیمی هستی. بر اساس سوالات آزمونی که دانشجو داده است، یک پاراگراف مروری روان، جامع و آموزشی بنویس. 
-    هدف این است که دانشجو با خواندن این پاراگراف، تمام مفاهیم مهم سوالاتی که در آزمون به او داده شده را یک بار دیگر مرور کند.
     سوالات مطرح شده در آزمون: 
     ${allQuestionsText}
     خروجی فقط و فقط متن پاراگراف باشد (بدون مقدمه و بدون JSON).`;
     try {
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+                'Content-Type': 'application/json', 
+                'Authorization': `Bearer ${API_KEY}` 
+            },
             body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
         });
         const data = await response.json();
@@ -273,6 +291,7 @@ document.getElementById('retakeBtn').addEventListener('click', () => {
     window.scrollTo(0, 0);
 });
 
+// ساخت PDF
 function setupPdfButton() {
     document.getElementById('pdfBtn').onclick = () => {
         const element = document.createElement('div');
