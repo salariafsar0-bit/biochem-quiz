@@ -1,9 +1,6 @@
-// ==========================================
-// تنظیمات AvalAI (بدون نیاز به فیلترشکن)
-// ==========================================
+// تنظیمات AvalAI
 const API_KEY = "aa-fHWWxpcSlik41LnNKamRzyAfM6Gc1pYSbt3glx3DU0AWrUBL"; 
 const API_URL = "https://api.avalai.ir/v1/chat/completions";
-// مدل اصلاح شده (بدون پسوند -1017)
 const MODEL_NAME = "deepseek-v4.1-flash"; 
 
 // المان‌های صفحه
@@ -86,25 +83,17 @@ generateBtn.addEventListener('click', async () => {
     try {
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json', 
-                'Authorization': `Bearer ${API_KEY}` 
-            },
-            body: JSON.stringify({
-                model: MODEL_NAME,
-                messages: [{ role: "user", content: prompt }]
-            })
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+            body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
         });
 
         if (!response.ok) {
             const errData = await response.json();
-            throw new Error(`خطای سرور ${response.status}: ${errData.error ? errData.error.message : 'کلید API نامعتبر است یا اعتبار حساب تمام شده'}`);
+            throw new Error(`خطای سرور ${response.status}: ${errData.error ? errData.error.message : 'کلید API نامعتبر است یا اعتبار تمام شده'}`);
         }
 
         const data = await response.json();
-        let content = data.choices[0].message.content;
-        
-        content = content.replace(/```json/g, '').replace(/```/g, '').trim();
+        let content = data.choices[0].message.content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
         
@@ -261,10 +250,7 @@ summaryBtn.addEventListener('click', async () => {
     try {
         const response = await fetch(API_URL, {
             method: 'POST',
-            headers: { 
-                'Content-Type': 'application/json', 
-                'Authorization': `Bearer ${API_KEY}` 
-            },
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
             body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
         });
         const data = await response.json();
@@ -290,46 +276,63 @@ document.getElementById('retakeBtn').addEventListener('click', () => {
     window.scrollTo(0, 0);
 });
 
-// ساخت PDF
+// 📄 تابع جدید و بسیار ساده برای ساخت PDF (با استفاده از عکس گرفتن از صفحه)
 function setupPdfButton() {
     document.getElementById('pdfBtn').onclick = () => {
         const element = document.createElement('div');
-        element.style.padding = '20px';
+        
+        // استایل دادن به صفحه برای خروجی PDF
+        element.style.padding = '40px';
         element.style.background = 'white';
         element.style.color = 'black';
         element.style.direction = 'rtl';
         element.style.fontFamily = 'Vazirmatn, Tahoma, sans-serif'; 
-        element.style.fontSize = '14px';
+        element.style.fontSize = '16px';
+        element.style.lineHeight = '1.8';
         
-        let htmlContent = `<div style="text-align: center; margin-bottom: 30px;">
-            <h1 style="margin: 0; font-size: 22px;">آزمون بیوشیمی بالینی - تیم NetPHP.ir</h1>
-            <p style="margin: 5px 0; color: #555; font-size: 12px;">دانشجو: سنا حکیمیان | دانشکده علوم آزمایشگاهی شهید صدوقی</p>
-            <hr style="border: 1px solid #ddd; margin-top: 10px;"></div>`;
-            
+        let htmlContent = `
+            <div style="text-align: center; margin-bottom: 40px;">
+                <h1 style="margin: 0; font-size: 26px;">آزمون بیوشیمی بالینی - تیم NetPHP.ir</h1>
+                <p style="margin: 10px 0; color: #555; font-size: 14px;">دانشجو: سنا حکیمیان | دانشکده علوم آزمایشگاهی شهید صدوقی</p>
+                <hr style="border: 1px solid #ddd; margin-top: 15px;">
+            </div>
+        `;
+        
         questions.forEach((q, i) => {
             htmlContent += `
-                <div style="margin-bottom: 25px; page-break-inside: avoid; border-bottom: 1px dashed #ccc; padding-bottom: 15px;">
-                    <p style="font-weight: bold; margin-bottom: 10px; font-size: 15px;">${i+1}. ${q.question}</p>
-                    <div style="padding-right: 15px; margin-bottom: 15px;">
-                        ${q.options.map((opt, idx) => `<p style="margin: 5px 0;">${idx+1}) ${opt}</p>`).join('')}
+                <div style="margin-bottom: 30px; page-break-inside: avoid;">
+                    <p style="font-weight: bold; margin-bottom: 10px; font-size: 16px;">${i+1}. ${q.question}</p>
+                    <div style="padding-right: 20px; margin-bottom: 15px;">
+                        ${q.options.map((opt, idx) => `<p style="margin: 6px 0;">${idx+1}) ${opt}</p>`).join('')}
                     </div>
-                    <div style="margin-top: 10px; padding: 10px; background: #f0fdf4; border-right: 4px solid #22c55e; color: #166534; font-size: 13px;">
+                    <div style="margin-top: 10px; padding: 12px; background: #f0fdf4; border-right: 5px solid #22c55e; color: #166534; border-radius: 5px;">
                         <strong>پاسخ صحیح: گزینه ${q.correctIndex + 1}</strong><br>
                         <strong>توضیح:</strong> ${q.explanation}
                     </div>
-                </div>`;
+                    <hr style="border: 0; border-top: 1px dashed #ccc; margin: 20px 0;">
+                </div>
+            `;
         });
+
         element.innerHTML = htmlContent;
+        
+        // مخفی کردن کانتینر در گوشه صفحه تا صفحه اصلی به هم نریزد
         element.style.position = 'absolute';
         element.style.left = '-9999px';
         document.body.appendChild(element);
 
+        // تنظیمات تبدیل به PDF (با استفاده از همان کتابخانه قبلی که در HTML هست)
         const opt = {
-            margin: [0.5, 0.5, 0.5, 0.5], filename: 'Biochem-Quiz-NetPHP.pdf',
-            html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
-            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
-            pagebreak: { mode: ['css', 'legacy'] } 
+            margin:       0.5,
+            filename:     'Biochem-Quiz-NetPHP.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2, useCORS: true },
+            jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
         };
-        html2pdf().set(opt).from(element).save().then(() => document.body.removeChild(element));
+
+        // تولید فایل
+        html2pdf().set(opt).from(element).save().then(() => {
+            document.body.removeChild(element);
+        });
     };
 }
