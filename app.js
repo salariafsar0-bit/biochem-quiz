@@ -3,8 +3,8 @@
 // ==========================================
 const API_KEY = "aa-fHWWxpcSlik41LnNKamRzyAfM6Gc1pYSbt3glx3DU0AWrUBL"; 
 const API_URL = "https://api.avalai.ir/v1/chat/completions";
-// مدل رایگان دیپ‌سیک در سایت AvalAI (طبق تعرفه‌ها)
-const MODEL_NAME = "deepseek-v4.1-flash";  
+// مدل اصلاح شده (بدون پسوند -1017)
+const MODEL_NAME = "deepseek-v4.1-flash"; 
 
 // المان‌های صفحه
 const setupSection = document.getElementById('setupSection');
@@ -104,7 +104,6 @@ generateBtn.addEventListener('click', async () => {
         const data = await response.json();
         let content = data.choices[0].message.content;
         
-        // پاکسازی کاراکترهای اضافی (مثل ```json) که مدل ممکن است تولید کند
         content = content.replace(/```json/g, '').replace(/```/g, '').trim();
         
         let parsedData = JSON.parse(content);
