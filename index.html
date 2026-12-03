@@ -4,9 +4,148 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>آزمون ساز هوشمند | NetPHP</title>
-  <link rel="stylesheet" href="style.css" />
   
+  <!-- فونت فارسی -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+  
+  <!-- کتابخانه خواندن فایل ورد -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <!-- استایل‌های داخلی (برای جلوگیری از مشکل کش) -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', sans-serif; }
+
+    body {
+      background-color: #030712;
+      color: #e2e8f0;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* افکت‌های نور نئونی */
+    .bg-glow { position: fixed; border-radius: 50%; filter: blur(120px); z-index: -1; opacity: 0.35; }
+    .glow-1 { width: 400px; height: 400px; background: #00e5ff; top: -100px; right: -100px; }
+    .glow-2 { width: 350px; height: 350px; background: #0055ff; bottom: -50px; left: -50px; }
+    .glow-3 { width: 250px; height: 250px; background: #00ffcc; top: 40%; left: 30%; opacity: 0.15; }
+
+    .glass-header {
+      text-align: center;
+      padding: 2rem 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+    }
+    .glass-header h1 { font-size: 1.8rem; color: #fff; text-shadow: 0 0 15px rgba(0, 229, 255, 0.6); margin-bottom: 0.5rem; }
+    .glass-header p { color: #94a3b8; font-size: 0.9rem; }
+
+    main { flex: 1; padding: 2rem 1rem; max-width: 850px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 229, 255, 0.03);
+    }
+
+    .form-group { margin-bottom: 1.5rem; }
+    .form-row { display: flex; gap: 1rem; }
+    label { display: block; margin-bottom: 0.5rem; color: #00e5ff; font-weight: bold; font-size: 0.95rem; text-shadow: 0 0 5px rgba(0, 229, 255, 0.3); }
+
+    .glass-input {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 12px;
+      padding: 1rem;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: 0.3s;
+    }
+    .glass-input:focus { border-color: #00e5ff; box-shadow: 0 0 15px rgba(0, 229, 255, 0.4); background: rgba(0, 0, 0, 0.6); }
+    textarea { resize: vertical; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+
+    .btn-neon {
+      background: transparent;
+      color: #00e5ff;
+      border: 2px solid #00e5ff;
+      padding: 1rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+      text-align: center;
+    }
+    .btn-neon:hover { background: #00e5ff; color: #030712; box-shadow: 0 0 20px rgba(0, 229, 255, 0.8); transform: translateY(-2px); }
+    .btn-neon:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-cyan { border-color: #00ffcc; color: #00ffcc; box-shadow: 0 0 10px rgba(0, 255, 204, 0.2); }
+    .btn-cyan:hover { background: #00ffcc; color: #030712; box-shadow: 0 0 20px rgba(0, 255, 204, 0.8); }
+
+    .btn-danger { border-color: #ef4444; color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); }
+    .btn-danger:hover { background: #ef4444; color: #fff; box-shadow: 0 0 20px rgba(239, 68, 68, 0.8); }
+
+    .btn-gold { border-color: #fbbf24; color: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, 0.2); }
+    .btn-gold:hover { background: #fbbf24; color: #030712; box-shadow: 0 0 20px rgba(251, 191, 36, 0.8); }
+
+    .btn-outline { border-color: rgba(255,255,255,0.4); color: #fff; box-shadow: none; }
+    .btn-outline:hover { background: #fff; color: #030712; box-shadow: 0 0 20px rgba(255,255,255,0.6); }
+
+    .glass-header-quiz { display: flex; justify-content: space-between; margin-bottom: 1rem; }
+    .timer-badge { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #ef4444; padding: 0.5rem 1rem; border-radius: 10px; font-family: monospace; font-size: 1.2rem; font-weight: bold; box-shadow: 0 0 10px rgba(239, 68, 68, 0.3); }
+    .progress-badge { background: rgba(0, 229, 255, 0.1); border: 1px solid #00e5ff; color: #00e5ff; padding: 0.5rem 1rem; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 229, 255, 0.3); }
+
+    .options-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+    .option-btn {
+      padding: 1.2rem;
+      text-align: right;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 1rem;
+    }
+    .option-btn:hover { background: rgba(0, 229, 255, 0.08); border-color: rgba(0, 229, 255, 0.5); }
+    .option-btn.selected { background: rgba(0, 229, 255, 0.15); border-color: #00e5ff; box-shadow: 0 0 15px rgba(0, 229, 255, 0.3); color: #fff; }
+
+    .text-center { text-align: center; }
+    .score-circle { width: 140px; height: 140px; border-radius: 50%; background: linear-gradient(135deg, #00e5ff, #0055ff); display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: bold; margin: 1.5rem auto; border: 4px solid rgba(255,255,255,0.2); box-shadow: 0 0 40px rgba(0, 229, 255, 0.6); color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
+    .stats-row { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; }
+    .stat-box { background: rgba(255,255,255,0.05); padding: 0.8rem 1.5rem; border-radius: 12px; font-weight: bold; border: 1px solid rgba(255,255,255,0.1); }
+    .stat-box:nth-child(1) span { color: #00ffcc; text-shadow: 0 0 10px rgba(0, 255, 204, 0.5); }
+    .stat-box:nth-child(2) span { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+
+    .summary-box { margin-top: 1rem; padding: 1.5rem; background: rgba(0, 255, 204, 0.05); border: 1px solid rgba(0, 255, 204, 0.2); border-radius: 12px; line-height: 1.8; text-align: justify; color: #d1fae5; box-shadow: inset 0 0 20px rgba(0, 255, 204, 0.05); }
+    .review-box { text-align: right; margin-top: 2rem; background: rgba(0,0,0,0.3); padding: 1.5rem; border-radius: 16px; max-height: 400px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); }
+
+    .about-section { text-align: center; color: #94a3b8; font-size: 0.9rem; line-height: 1.8; margin-bottom: 2rem; }
+    .about-section h3 { color: #00e5ff; margin-bottom: 0.5rem; text-shadow: 0 0 10px rgba(0, 229, 255, 0.4); font-size: 1.3rem; }
+
+    .hidden { display: none !important; }
+    footer { text-align: center; padding: 1.5rem; font-size: 0.85rem; color: #64748b; border-top: 1px solid rgba(255,255,255,0.05); }
+
+    @media (max-width: 600px) {
+        .action-grid { grid-template-columns: 1fr; }
+        .form-row { flex-direction: column; gap: 0; }
+        .score-circle { width: 110px; height: 110px; font-size: 2.2rem; }
+        .glass-card { padding: 1.5rem; }
+    }
+  </style>
 </head>
 <body>
   <!-- افکت‌های پس‌زمینه نئونی -->
