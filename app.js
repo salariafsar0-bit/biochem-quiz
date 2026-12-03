@@ -1,13 +1,12 @@
-// تنظیمات AvalAI
 const API_KEY = "aa-fHWWxpcSlik41LnNKamRzyAfM6Gc1pYSbt3glx3DU0AWrUBL"; 
 const API_URL = "https://api.avalai.ir/v1/chat/completions";
 const MODEL_NAME = "deepseek-v4.1-flash"; 
 
-// المان‌های صفحه
 const setupSection = document.getElementById('setupSection');
 const quizSection = document.getElementById('quizSection');
 const resultSection = document.getElementById('resultSection');
-const generateBtn = document.getElementById('generateBtn');
+const timerHeader = document.getElementById('timerHeader');
+const exitExamBtn = document.getElementById('exitExamBtn');
 const nextBtn = document.getElementById('nextBtn');
 const noteInput = document.getElementById('noteInput');
 const questionText = document.getElementById('questionText');
@@ -15,14 +14,13 @@ const optionsContainer = document.getElementById('optionsContainer');
 const timerDisplay = document.getElementById('timerDisplay');
 const progressDisplay = document.getElementById('progressDisplay');
 const reviewContainer = document.getElementById('reviewContainer');
-const summaryBtn = document.getElementById('summaryBtn');
-const summaryContainer = document.getElementById('summaryContainer');
 
 let questions = [];
 let userAnswers = []; 
 let currentQuestionIndex = 0;
 let timerInterval;
 let timeLeft = 0;
+let currentMode = 'timed'; // 'timed' | 'practice'
 
 // خواندن فایل ورد
 document.getElementById('wordFileInput').addEventListener('change', function(e) {
@@ -33,47 +31,53 @@ document.getElementById('wordFileInput').addEventListener('change', function(e) 
         mammoth.extractRawText({arrayBuffer: event.target.result})
             .then(result => {
                 noteInput.value = result.value;
-                document.getElementById('fileNameDisplay').textContent = "✅ فایل با موفقیت خوانده شد.";
+                document.getElementById('fileNameDisplay').textContent = "✅ فایل خوانده شد.";
             })
-            .catch(() => alert("خطا در خواندن فایل Word."));
+            .catch(() => alert("خطا در خواندن فایل."));
     };
     reader.readAsArrayBuffer(file);
 });
 
-// شروع آزمون
-generateBtn.addEventListener('click', async () => {
+// تابع تولید سوالات
+async function generateQuestions(mode) {
     const noteText = noteInput.value.trim();
-    const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+    const subject = document.getElementById('subjectSelect').value;
+    const difficulty = document.getElementById('difficultySelect').value;
     const numQ = parseInt(document.getElementById('numQuestions').value);
-    const timeLimit = parseInt(document.getElementById('timeLimit').value);
 
     if (!noteText) return alert('لطفاً ابتدا متن جزوه را وارد کنید.');
 
-    generateBtn.textContent = '⏳ در حال تولید سوالات... (لطفاً صبر کنید)';
-    generateBtn.disabled = true;
+    // غیرفعال کردن همه دکمه‌ها
+    const buttons = document.querySelectorAll('.action-grid button');
+    buttons.forEach(b => b.disabled = true);
+    
+    if (mode === 'download_with' || mode === 'download_without') {
+        document.getElementById(mode === 'download_with' ? 'downloadWithAnswersBtn' : 'downloadWithoutAnswersBtn').textContent = '⏳ در حال تولید...';
+    } else {
+        document.getElementById(mode === 'timed' ? 'startTimedBtn' : 'startPracticeBtn').textContent = '⏳ در حال تولید...';
+    }
 
     let difficultyPrompt = "";
     if (difficulty === "دشوار") {
-        difficultyPrompt = "سوالات باید شامل سوالاتی باشد که خط به خط، ریز، سطح بالا، بالینی، بعضی هاش طولانی و به صورت سناریو (Case-based) باشند. از دانشجو بخواه که با ترکیب چند مفهوم، تحلیل و تشخیص نهایی انجام دهد.";
+        difficultyPrompt = "سوالات باید سطح بالا، بالینی، طولانی و به صورت سناریو (Case-based) باشند.";
     } else if (difficulty === "متوسط") {
-        difficultyPrompt = "سوالات باید شامل سوالات ترکیبی از مفاهیم پایه و کمی تحلیل، خط به خط و از همه چیز های مهم و قست های مورد اهمیت باشند.";
+        difficultyPrompt = "سوالات ترکیبی از مفاهیم پایه و تحلیل باشند.";
     } else {
-        difficultyPrompt = "سوالات باید مستقیم، کوتاه و بر اساس مفاهیم پایه و قست هی پر تکرارو مهم جزوه باشند.";
+        difficultyPrompt = "سوالات مستقیم و بر اساس مفاهیم پایه باشند.";
     }
 
     const prompt = `
-    تو یک استاد بیوشیمی بالینی و متخصص علوم آزمایشگاهی هستی. بر اساس متن جزوه زیر، دقیقا ${numQ} تست چهارگزینه‌ای طراحی کن.
-    سطح دشواری درخواستی: ${difficulty}
-    ${difficultyPrompt}
+    تو یک استاد متخصص در درس "${subject}" هستی. بر اساس متن زیر، دقیقا ${numQ} تست چهارگزینه‌ای طراحی کن.
+    سطح دشواری: ${difficulty} (${difficultyPrompt})
     
-    خروجی باید فقط و فقط یک آبجکت JSON معتبر با ساختار زیر باشد (هیچ متن اضافه‌ای، هیچ کاما اضافه‌ای):
+    خروجی فقط و فقط یک آبجکت JSON معتبر با ساختار زیر باشد:
     {
       "questions": [
         {
           "question": "متن سوال",
           "options": ["گزینه۱", "گزینه۲", "گزینه۳", "گزینه۴"],
           "correctIndex": 0,
-          "explanation": "توضیح علمی پاسخ صحیح"
+          "explanation": "توضیح علمی"
         }
       ]
     }
@@ -87,49 +91,73 @@ generateBtn.addEventListener('click', async () => {
             body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
         });
 
-        if (!response.ok) {
-            const errData = await response.json();
-            throw new Error(`خطای سرور ${response.status}: ${errData.error ? errData.error.message : 'کلید API نامعتبر است یا اعتبار تمام شده'}`);
-        }
-
+        if (!response.ok) throw new Error(`خطای سرور: ${response.status}`);
+        
         const data = await response.json();
         let content = data.choices[0].message.content.replace(/```json/g, '').replace(/```/g, '').trim();
-        
         let parsedData = JSON.parse(content);
         
-        if (Array.isArray(parsedData)) questions = parsedData;
-        else if (parsedData.questions && Array.isArray(parsedData.questions)) questions = parsedData.questions;
-        else {
-            const possibleArray = Object.values(parsedData).find(val => Array.isArray(val));
-            if (possibleArray) questions = possibleArray;
-            else throw new Error("ساختار خروجی نامعتبر است.");
-        }
-        
+        questions = parsedData.questions || parsedData;
         questions = questions.filter(q => q.question && q.options && q.options.length > 0);
-        if(questions.length === 0) throw new Error("هیچ سوالی تولید نشد. متن جزوه ممکن است کوتاه باشد.");
+        if(questions.length === 0) throw new Error("هیچ سوالی تولید نشد.");
 
-        startQuiz(timeLimit);
+        if (mode === 'download_with') {
+            generateWordFile(true);
+            resetButtons();
+        } else if (mode === 'download_without') {
+            generateWordFile(false);
+            resetButtons();
+        } else {
+            currentMode = mode;
+            startQuiz();
+        }
 
     } catch (error) {
-        alert('مشکل در تولید سوالات:\n' + error.message);
-        generateBtn.textContent = '🚀 شروع آزمون';
-        generateBtn.disabled = false;
+        alert('مشکل در تولید:\n' + error.message);
+        resetButtons();
     }
-});
+}
 
-// --- توابع آزمون ---
-function startQuiz(minutes) {
+function resetButtons() {
+    const buttons = document.querySelectorAll('.action-grid button');
+    buttons.forEach(b => b.disabled = false);
+    document.getElementById('startTimedBtn').textContent = '⏱ آزمون آنلاین (با تایمر)';
+    document.getElementById('startPracticeBtn').textContent = '🧠 تمرین آزاد (بدون تایمر)';
+    document.getElementById('downloadWithAnswersBtn').textContent = '📥 دانلود ورد (با پاسخ)';
+    document.getElementById('downloadWithoutAnswersBtn').textContent = '📥 دانلود ورد (بدون پاسخ)';
+}
+
+// اتصال دکمه‌ها
+document.getElementById('startTimedBtn').addEventListener('click', () => generateQuestions('timed'));
+document.getElementById('startPracticeBtn').addEventListener('click', () => generateQuestions('practice'));
+document.getElementById('downloadWithAnswersBtn').addEventListener('click', () => generateQuestions('download_with'));
+document.getElementById('downloadWithoutAnswersBtn').addEventListener('click', () => generateQuestions('download_without'));
+
+function startQuiz() {
     setupSection.classList.add('hidden');
     quizSection.classList.remove('hidden');
+    
     currentQuestionIndex = 0;
     userAnswers = new Array(questions.length).fill(null); 
-    timeLeft = minutes * 60;
-    updateTimerDisplay();
-    timerInterval = setInterval(() => {
-        timeLeft--;
+
+    if (currentMode === 'timed') {
+        timerHeader.classList.remove('hidden');
+        exitExamBtn.classList.add('hidden');
+        
+        const timeLimit = parseInt(document.getElementById('timeLimit').value);
+        timeLeft = timeLimit * 60;
+        
         updateTimerDisplay();
-        if (timeLeft <= 0) endQuiz();
-    }, 1000);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) endQuiz();
+        }, 1000);
+    } else {
+        timerHeader.classList.add('hidden');
+        exitExamBtn.classList.remove('hidden');
+    }
+
     showQuestion();
 }
 
@@ -145,29 +173,31 @@ function showQuestion() {
     questionText.textContent = q.question;
     nextBtn.classList.add('hidden');
     optionsContainer.innerHTML = '';
+    
     q.options.forEach((opt, index) => {
         const btn = document.createElement('button');
         btn.className = 'option-btn';
         btn.textContent = opt;
+        
         if (userAnswers[currentQuestionIndex] === index) {
-            btn.style.background = 'rgba(59, 130, 246, 0.3)';
-            btn.style.borderColor = '#3b82f6';
+            btn.classList.add('selected');
         }
+        
         btn.onclick = () => selectOption(index, btn);
         optionsContainer.appendChild(btn);
     });
+    
     if (userAnswers[currentQuestionIndex] !== null) nextBtn.classList.remove('hidden');
 }
 
 function selectOption(selectedIndex, btn) {
     userAnswers[currentQuestionIndex] = selectedIndex; 
+    
     const allBtns = optionsContainer.querySelectorAll('.option-btn');
-    allBtns.forEach(b => {
-        b.style.background = 'rgba(255,255,255,0.05)';
-        b.style.borderColor = 'rgba(255,255,255,0.1)';
-    });
-    btn.style.background = 'rgba(59, 130, 246, 0.3)';
-    btn.style.borderColor = '#3b82f6';
+    allBtns.forEach(b => b.classList.remove('selected'));
+
+    btn.classList.add('selected');
+
     nextBtn.classList.remove('hidden');
     nextBtn.textContent = (currentQuestionIndex === questions.length - 1) ? 'پایان آزمون 🏁' : 'سوال بعدی ⬅';
 }
@@ -181,13 +211,18 @@ nextBtn.addEventListener('click', () => {
     }
 });
 
+// پایان آزمون در حالت تمرین آزاد
+exitExamBtn.addEventListener('click', () => {
+    endQuiz();
+});
+
 function endQuiz() {
     clearInterval(timerInterval);
     quizSection.classList.add('hidden');
     resultSection.classList.remove('hidden');
 
     let correctCount = 0;
-    let reviewHTML = '<h3 style="margin-bottom: 1rem; color: #f8fafc;">📝 بررسی پاسخ‌ها</h3>';
+    let reviewHTML = '<h3 style="margin-bottom: 1rem; color: #00e5ff;">📝 بررسی پاسخ‌ها</h3>';
 
     questions.forEach((q, index) => {
         const userAns = userAnswers[index];
@@ -197,10 +232,10 @@ function endQuiz() {
         reviewHTML += `
             <div style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1);">
                 <p style="font-weight: bold; margin-bottom: 0.5rem;">${index + 1}. ${q.question}</p>
-                <p style="color: ${isCorrect ? '#22c55e' : '#ef4444'};">
+                <p style="color: ${isCorrect ? '#00ffcc' : '#ef4444'};">
                     پاسخ شما: ${userAns !== null ? q.options[userAns] : 'بدون پاسخ'} ${isCorrect ? '✅' : '❌'}
                 </p>
-                ${!isCorrect ? `<p style="color: #22c55e; margin-top: 0.3rem;">پاسخ صحیح: ${q.options[q.correctIndex]}</p>` : ''}
+                ${!isCorrect ? `<p style="color: #00ffcc; margin-top: 0.3rem;">پاسخ صحیح: ${q.options[q.correctIndex]}</p>` : ''}
                 <p style="color: #94a3b8; font-size: 0.9rem; margin-top: 0.5rem;">توضیح: ${q.explanation}</p>
             </div>`;
     });
@@ -210,121 +245,65 @@ function endQuiz() {
     document.getElementById('correctCount').textContent = correctCount;
     document.getElementById('wrongCount').textContent = questions.length - correctCount;
     reviewContainer.innerHTML = reviewHTML;
-    
-    saveAndShowLeaderboard(finalScore);
-    setupPdfButton();
 }
-
-function saveAndShowLeaderboard(newScore) {
-    let myUserId = localStorage.getItem('biochemUserId') || ('User-' + Math.floor(1000 + Math.random() * 9000));
-    localStorage.setItem('biochemUserId', myUserId);
-
-    let leaderboardData = JSON.parse(localStorage.getItem('biochemLeaderboardV2')) || {};
-    if (!leaderboardData[myUserId] || newScore > leaderboardData[myUserId]) leaderboardData[myUserId] = newScore;
-    localStorage.setItem('biochemLeaderboardV2', JSON.stringify(leaderboardData));
-    
-    let scoresArray = Object.keys(leaderboardData).map(id => ({ id, score: leaderboardData[id] }));
-    scoresArray.sort((a, b) => b.score - a.score); 
-
-    document.getElementById('totalPlayers').textContent = scoresArray.length;
-    const list = document.getElementById('leaderboardList');
-    list.innerHTML = '';
-    
-    scoresArray.slice(0, 5).forEach((user, index) => {
-        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
-        const isMe = user.id === myUserId ? ' (شما)' : '';
-        list.innerHTML += `<li><span>${medal} ${user.id}${isMe}</span><span>${user.score} از ۱۰۰</span></li>`;
-    });
-}
-
-// خلاصه مروری
-summaryBtn.addEventListener('click', async () => {
-    summaryBtn.textContent = '⏳ در حال تولید خلاصه...';
-    summaryBtn.disabled = true;
-    let allQuestionsText = questions.map(q => q.question).join(" \n ");
-    const prompt = `
-    تو یک استاد بیوشیمی هستی. بر اساس سوالات آزمونی که دانشجو داده است، یک پاراگراف مروری روان، جامع و آموزشی بنویس. 
-    سوالات مطرح شده در آزمون: 
-    ${allQuestionsText}
-    خروجی فقط و فقط متن پاراگراف باشد (بدون مقدمه و بدون JSON).`;
-    try {
-        const response = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
-            body: JSON.stringify({ model: MODEL_NAME, messages: [{ role: "user", content: prompt }] })
-        });
-        const data = await response.json();
-        summaryContainer.textContent = data.choices[0].message.content;
-        summaryContainer.classList.remove('hidden');
-        summaryBtn.textContent = '📚 خلاصه مروری (تولید شد)';
-    } catch (error) {
-        alert('خطا در تولید خلاصه: ' + error.message);
-        summaryBtn.textContent = '📚 دریافت خلاصه مروری';
-        summaryBtn.disabled = false;
-    }
-});
 
 document.getElementById('retakeBtn').addEventListener('click', () => {
     resultSection.classList.add('hidden');
     setupSection.classList.remove('hidden');
-    generateBtn.textContent = '🚀 شروع آزمون';
-    generateBtn.disabled = false;
+    resetButtons();
     questions = [];
-    summaryBtn.textContent = '📚 دریافت خلاصه مروری';
-    summaryBtn.disabled = false;
-    summaryContainer.classList.add('hidden');
     window.scrollTo(0, 0);
 });
 
-// 📄 تابع جدید: تولید فایل Word (.doc)
-function setupPdfButton() {
-    document.getElementById('pdfBtn').onclick = () => {
-        // ساخت هدرهای فایل Word برای پشتیبانی از فارسی
-        const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
-            "xmlns:w='urn:schemas-microsoft-com:office:word' " +
-            "xmlns='http://www.w3.org/TR/REC-html40'>" +
-            "<head><meta charset='utf-8'><title>آزمون بیوشیمی</title>" +
-            "<style>body { font-family: 'B Nazanin', 'Tahoma', sans-serif; direction: rtl; font-size: 14pt; } " +
-            ".question { font-weight: bold; margin-top: 20px; } " +
-            ".option { margin-right: 20px; } " +
-            ".answer { color: green; margin-top: 10px; }</style></head><body>";
-        const footer = "</body></html>";
-        
-        let content = `
-            <h1 style="text-align: center;">آزمون بیوشیمی بالینی - تیم NetPHP.ir</h1>
-            <p style="text-align: center;">دانشجو: سنا حکیمیان | دانشکده علوم آزمایشگاهی شهید صدوقی</p>
-            <hr>
-        `;
+// 📄 تابع تولید فایل Word
+function generateWordFile(withAnswers) {
+    const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+        "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+        "xmlns='http://www.w3.org/TR/REC-html40'>" +
+        "<head><meta charset='utf-8'><title>آزمون</title>" +
+        "<style>body { font-family: 'B Nazanin', 'Tahoma', sans-serif; direction: rtl; font-size: 14pt; } " +
+        ".question { font-weight: bold; margin-top: 20px; } " +
+        ".option { margin-right: 20px; } " +
+        ".answer { color: green; margin-top: 10px; }</style></head><body>";
+    const footer = "</body></html>";
+    
+    let content = `
+        <h1 style="text-align: center;">آزمون - تیم NetPHP.ir</h1>
+        <hr>
+    `;
 
-        questions.forEach((q, i) => {
+    questions.forEach((q, i) => {
+        content += `
+            <div style="margin-bottom: 20px;">
+                <div class="question">${i+1}. ${q.question}</div>
+                ${q.options.map((opt, idx) => `<div class="option">${idx+1}) ${opt}</div>`).join('')}
+        `;
+        
+        if (withAnswers) {
             content += `
-                <div style="margin-bottom: 20px;">
-                    <div class="question">${i+1}. ${q.question}</div>
-                    ${q.options.map((opt, idx) => `<div class="option">${idx+1}) ${opt}</div>`).join('')}
-                    <div class="answer">
-                        <strong>پاسخ صحیح: گزینه ${q.correctIndex + 1}</strong><br>
-                        <strong>توضیح:</strong> ${q.explanation}
-                    </div>
+                <div class="answer">
+                    <strong>پاسخ صحیح: گزینه ${q.correctIndex + 1}</strong><br>
+                    <strong>توضیح:</strong> ${q.explanation}
                 </div>
             `;
-        });
-
-        // ترکیب همه چیز
-        const sourceHTML = header + content + footer;
+        }
         
-        // تبدیل به Blob با فرمت Word
-        const blob = new Blob(['\ufeff', sourceHTML], {
-            type: 'application/msword'
-        });
+        content += `</div>`;
+    });
 
-        // ایجاد لینک دانلود
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Biochem-Quiz-NetPHP.doc';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    };
+    const sourceHTML = header + content + footer;
+    const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = withAnswers ? 'Quiz_With_Answers.doc' : 'Quiz_No_Answers.doc';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 }
+
+document.getElementById('pdfBtn').addEventListener('click', () => {
+    generateWordFile(true); 
+});
